@@ -1,9 +1,8 @@
 import { io } from "socket.io-client";
 
-const token = localStorage.getItem("whiteboard_user_token");
+const BACKEND_URL =
+  process.env.API_URL || "http://localhost:5000";
 
-const socket = io("http://localhost:5000", {
-  extraHeaders: token ? { Authorization: `Bearer ${token}` } : {}, // Only send if token exists
-});
+const socket = io(BACKEND_URL);
 
 export default socket;
