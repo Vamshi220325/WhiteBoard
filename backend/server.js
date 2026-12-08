@@ -8,14 +8,14 @@ const { Server } = require("socket.io");
 const http = require("http");
 const jwt = require("jsonwebtoken");
 
+// Load environment variables before routes/controllers read them
+dotenv.config();
+
 const connectToDB = require("./config/db");
 const Canvas = require("./models/canvasModel");
 
 const userRoutes = require("./routes/userRoutes");
 const canvasRoutes = require("./routes/canvasRoutes");
-
-// Load environment variables
-dotenv.config();
 
 // DNS configuration
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
@@ -32,7 +32,7 @@ if (!SECRET_KEY) {
 // Allowed frontend origins
 const allowedOrigins = [
     "http://localhost:3000",
-    CLIENT_URL
+    CLIENT_URL ? CLIENT_URL.replace(/\/+$/, "") : undefined
 ].filter(Boolean);
 
 // Initialize Express
