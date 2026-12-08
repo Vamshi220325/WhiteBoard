@@ -72,9 +72,14 @@ function Board({ id }) {
     const fetchCanvasData = async () => {
       if (id && token) {
         try {
-          const response = await axios.get(`${API_URL}/api/canvas/load/${id}`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
+                    const response = await axios.get(
+            `${API_URL}/api/canvas/load/${id}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
           setCanvasId(id); // Set the current canvas ID
           setElements(response.data.elements); // Set the fetched elements
           setHistory(response.data.elements); // Set the fetched elements

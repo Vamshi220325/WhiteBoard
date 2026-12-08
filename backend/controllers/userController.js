@@ -1,6 +1,7 @@
 const User = require("../models/userModel");
 const jwt = require("jsonwebtoken");
 
+
 const SECRET_KEY = process.env.SECRET_KEY;
 
 // Register User
@@ -37,7 +38,11 @@ exports.loginUser = async (req, res) => {
         const isMatch = await user.comparePassword(password);
         if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
 
-        const token = jwt.sign({ userId: user._id }, SECRET_KEY, { expiresIn: "7d" });
+        const token = jwt.sign(
+  { userId: user._id },
+  process.env.SECRET_KEY,
+  { expiresIn: "7d" }
+);
 
         res.json({ message: "Login successful", token });
     } catch (error) {
