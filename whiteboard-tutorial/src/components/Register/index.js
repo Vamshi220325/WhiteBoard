@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import styles from './index.module.css';
+import { API_URL } from '../../utils/api';
 
 const Register = () => {
   const [email, setEmail] = useState('');
@@ -15,7 +16,7 @@ const Register = () => {
       return;
     }
     try {
-      const response = await fetch('http://localhost:5000/api/users/register', {
+      const response = await fetch(`${API_URL}/api/users/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

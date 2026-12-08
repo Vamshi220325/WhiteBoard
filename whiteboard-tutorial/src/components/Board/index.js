@@ -12,6 +12,7 @@ import {
 } from "../../utils/element";
 import getStroke from "perfect-freehand";
 import axios from "axios";
+import { API_URL } from "../../utils/api";
 
 
 function Board({ id }) {

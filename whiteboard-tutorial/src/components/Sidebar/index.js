@@ -9,8 +9,7 @@ import axios from 'axios';
 import './index.min.css';
 import { useNavigate, useParams } from 'react-router-dom';
 import boardContext from '../../store/board-context';
-
-const API_URL = process.env.API_URL || 'http://localhost:5000';
+import { API_URL } from '../../utils/api';
 
 const Sidebar = () => {
   const [canvases, setCanvases] = useState([]);
