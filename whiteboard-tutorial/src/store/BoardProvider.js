@@ -1,91 +1,118 @@
+
 import React, { useCallback, useReducer } from "react";
 import boardContext from "./board-context";
-import { BOARD_ACTIONS, TOOL_ACTION_TYPES, TOOL_ITEMS } from "../constants";
+import {
+  BOARD_ACTIONS,
+  TOOL_ACTION_TYPES,
+  TOOL_ITEMS,
+} from "../constants";
+
 import {
   createElement,
   isPointNearElement,
 } from "../utils/element";
 
-
 const boardReducer = (state, action) => {
   switch (action.type) {
-    case BOARD_ACTIONS.CHANGE_TOOL: {
+    case BOARD_ACTIONS.CHANGE_TOOL:
       return {
         ...state,
         activeToolItem: action.payload.tool,
       };
-    }
+
     case BOARD_ACTIONS.CHANGE_ACTION_TYPE:
       return {
         ...state,
         toolActionType: action.payload.actionType,
       };
+
     case BOARD_ACTIONS.DRAW_DOWN: {
       const { clientX, clientY, stroke, fill, size } = action.payload;
+
       const newElement = createElement(
         state.elements.length,
         clientX,
         clientY,
         clientX,
         clientY,
-        { type: state.activeToolItem, stroke, fill, size }
+        {
+          type: state.activeToolItem,
+          stroke,
+          fill,
+          size,
+        }
       );
-      const prevElements = state.elements;
+
       return {
         ...state,
         toolActionType:
           state.activeToolItem === TOOL_ITEMS.TEXT
             ? TOOL_ACTION_TYPES.WRITING
             : TOOL_ACTION_TYPES.DRAWING,
-        elements: [...prevElements, newElement],
+        elements: [...state.elements, newElement],
       };
     }
+
     case BOARD_ACTIONS.DRAW_MOVE: {
       const { clientX, clientY } = action.payload;
+
       const newElements = [...state.elements];
       const index = state.elements.length - 1;
+
+      if (index < 0) return state;
+
       const { type } = newElements[index];
+
       switch (type) {
         case TOOL_ITEMS.LINE:
         case TOOL_ITEMS.RECTANGLE:
         case TOOL_ITEMS.CIRCLE:
-        case TOOL_ITEMS.ARROW:
+        case TOOL_ITEMS.ARROW: {
           const { x1, y1, stroke, fill, size } = newElements[index];
-          const newElement = createElement(index, x1, y1, clientX, clientY, {
-            type: state.activeToolItem,
-            stroke,
-            fill,
-            size,
-          });
+
+          const newElement = createElement(
+            index,
+            x1,
+            y1,
+            clientX,
+            clientY,
+            {
+              type: state.activeToolItem,
+              stroke,
+              fill,
+              size,
+            }
+          );
+
           newElements[index] = newElement;
+
           return {
             ...state,
             elements: newElements,
           };
+        }
+
         case TOOL_ITEMS.BRUSH:
           newElements[index].points = [
             ...newElements[index].points,
             { x: clientX, y: clientY },
           ];
-          // newElements[index].path = new Path2D(
-          //   getSvgPathFromStroke(getStroke(newElements[index].points))
-          // );
+
           return {
             ...state,
             elements: newElements,
           };
+
         default:
-          throw new Error("Type not recognized");
+          return state;
       }
     }
+
     case BOARD_ACTIONS.DRAW_UP: {
       const elementsCopy = [...state.elements];
       const newHistory = state.history.slice(0, state.index + 1);
+
       newHistory.push(elementsCopy);
-      // updateCanvas(state.canvasId, elementsCopy);
-      // if (state.isUserLoggedIn) {
-      //   updateCanvas(state.canvasId, elementsCopy);
-      // }
 
       return {
         ...state,
@@ -93,18 +120,18 @@ const boardReducer = (state, action) => {
         index: state.index + 1,
       };
     }
+
     case BOARD_ACTIONS.ERASE: {
       const { clientX, clientY } = action.payload;
-      let newElements = [...state.elements];
-      newElements = newElements.filter((element) => {
-        return !isPointNearElement(element, clientX, clientY);
-      });
+
+      const newElements = state.elements.filter(
+        (element) =>
+          !isPointNearElement(element, clientX, clientY)
+      );
+
       const newHistory = state.history.slice(0, state.index + 1);
       newHistory.push(newElements);
-      // updateCanvas(state.canvasId, newElements);
-      // if (state.isUserLoggedIn) {
-      //   updateCanvas(state.canvasId, newElements);
-      // }
+
       return {
         ...state,
         elements: newElements,
@@ -112,16 +139,22 @@ const boardReducer = (state, action) => {
         index: state.index + 1,
       };
     }
+
     case BOARD_ACTIONS.CHANGE_TEXT: {
       const index = state.elements.length - 1;
+
+      if (index < 0) return state;
+
       const newElements = [...state.elements];
-      newElements[index].text = action.payload.text;
+
+      newElements[index] = {
+        ...newElements[index],
+        text: action.payload.text,
+      };
+
       const newHistory = state.history.slice(0, state.index + 1);
       newHistory.push(newElements);
-      // updateCanvas(state.canvasId, newElements);
-      // if (state.isUserLoggedIn) {
-      //   updateCanvas(state.canvasId, newElements);
-      // }
+
       return {
         ...state,
         toolActionType: TOOL_ACTION_TYPES.NONE,
@@ -130,43 +163,41 @@ const boardReducer = (state, action) => {
         index: state.index + 1,
       };
     }
+
     case BOARD_ACTIONS.UNDO: {
       if (state.index <= 0) return state;
-      console.log("undo testing ",state.history)
-      // updateCanvas(state.canvasId, state.history[state.index - 1]);
-      // if (state.isUserLoggedIn) {
-      //   updateCanvas(state.canvasId, state.history[state.index - 1]);
-      // }
+
       return {
         ...state,
         elements: state.history[state.index - 1],
         index: state.index - 1,
       };
     }
+
     case BOARD_ACTIONS.REDO: {
       if (state.index >= state.history.length - 1) return state;
-      // updateCanvas(state.canvasId, state.history[state.index + 1]);
-      // if (state.isUserLoggedIn) {
-      //   updateCanvas(state.canvasId, state.history[state.index + 1]);
-      // }
+
       return {
         ...state,
         elements: state.history[state.index + 1],
         index: state.index + 1,
       };
     }
-    case BOARD_ACTIONS.SET_INITIAL_ELEMENTS: {
+
+    case BOARD_ACTIONS.SET_INITIAL_ELEMENTS:
       return {
         ...state,
         elements: action.payload.elements,
-        history: [action.payload.elements], 
+        history: [action.payload.elements],
+        index: 0,
       };
-    }
+
     case BOARD_ACTIONS.SET_CANVAS_ID:
       return {
         ...state,
         canvasId: action.payload.canvasId,
       };
+
     case BOARD_ACTIONS.SET_CANVAS_ELEMENTS:
       return {
         ...state,
@@ -177,6 +208,7 @@ const boardReducer = (state, action) => {
       return {
         ...state,
         history: [action.payload.elements],
+        index: 0,
       };
 
     case BOARD_ACTIONS.SET_USER_LOGIN_STATUS:
@@ -184,12 +216,11 @@ const boardReducer = (state, action) => {
         ...state,
         isUserLoggedIn: action.payload.isUserLoggedIn,
       };
-        default:
+
+    default:
       return state;
   }
 };
-
-const isUserLoggedIn = !!localStorage.getItem("whiteboard_user_token");
 
 const initialBoardState = {
   activeToolItem: TOOL_ITEMS.BRUSH,
@@ -198,9 +229,10 @@ const initialBoardState = {
   history: [[]],
   index: 0,
   canvasId: "",
-  isUserLoggedIn: isUserLoggedIn,
+  isUserLoggedIn: !!localStorage.getItem(
+    "whiteboard_user_token"
+  ),
 };
-
 
 const BoardProvider = ({ children }) => {
   const [boardState, dispatchBoardAction] = useReducer(
@@ -208,100 +240,107 @@ const BoardProvider = ({ children }) => {
     initialBoardState
   );
 
-  // Fetch elements from the database on component mount
-  // useEffect(() => {
-  //   // Move the API call to utils/api.js
-  //   fetchInitialCanvasElements(boardState.canvasId)
-  //     .then((elements) => {
-  //       dispatchBoardAction({
-  //         type: BOARD_ACTIONS.SET_INITIAL_ELEMENTS,
-  //         payload: { elements },
-  //       });
-  //     })
-  //     .catch((error) => {
-  //       console.error("Error fetching initial canvas elements:", error);
-  //       // Optionally handle the error, e.g., set a default state or display an error message
-  //     });
-  // }, []); // Empty dependency array ensures this runs only once on mount
-
-  const changeToolHandler = (tool) => {
+  const changeToolHandler = useCallback((tool) => {
     dispatchBoardAction({
       type: BOARD_ACTIONS.CHANGE_TOOL,
-      payload: {
-        tool,
-      },
+      payload: { tool },
     });
-  };
+  }, []);
 
-  const boardMouseDownHandler = (event, toolboxState) => {
-    if (boardState.toolActionType === TOOL_ACTION_TYPES.WRITING) return;
-    const { clientX, clientY } = event;
-    if (boardState.activeToolItem === TOOL_ITEMS.ERASER) {
+  const boardMouseDownHandler = useCallback(
+    (event, toolboxState) => {
+      if (
+        boardState.toolActionType === TOOL_ACTION_TYPES.WRITING
+      ) {
+        return;
+      }
+
+      const { clientX, clientY } = event;
+
+      if (boardState.activeToolItem === TOOL_ITEMS.ERASER) {
+        dispatchBoardAction({
+          type: BOARD_ACTIONS.CHANGE_ACTION_TYPE,
+          payload: {
+            actionType: TOOL_ACTION_TYPES.ERASING,
+          },
+        });
+
+        return;
+      }
+
       dispatchBoardAction({
-        type: BOARD_ACTIONS.CHANGE_ACTION_TYPE,
+        type: BOARD_ACTIONS.DRAW_DOWN,
         payload: {
-          actionType: TOOL_ACTION_TYPES.ERASING,
+          clientX,
+          clientY,
+          stroke:
+            toolboxState[boardState.activeToolItem]?.stroke,
+          fill: toolboxState[boardState.activeToolItem]?.fill,
+          size: toolboxState[boardState.activeToolItem]?.size,
         },
       });
+    },
+    [boardState]
+  );
+
+  const boardMouseMoveHandler = useCallback(
+    (event) => {
+      if (
+        boardState.toolActionType === TOOL_ACTION_TYPES.WRITING
+      ) {
+        return;
+      }
+
+      const { clientX, clientY } = event;
+
+      if (
+        boardState.toolActionType === TOOL_ACTION_TYPES.DRAWING
+      ) {
+        dispatchBoardAction({
+          type: BOARD_ACTIONS.DRAW_MOVE,
+          payload: { clientX, clientY },
+        });
+      } else if (
+        boardState.toolActionType === TOOL_ACTION_TYPES.ERASING
+      ) {
+        dispatchBoardAction({
+          type: BOARD_ACTIONS.ERASE,
+          payload: { clientX, clientY },
+        });
+      }
+    },
+    [boardState.toolActionType]
+  );
+
+  const boardMouseUpHandler = useCallback(() => {
+    if (
+      boardState.toolActionType === TOOL_ACTION_TYPES.WRITING
+    ) {
       return;
     }
-    dispatchBoardAction({
-      type: BOARD_ACTIONS.DRAW_DOWN,
-      payload: {
-        clientX,
-        clientY,
-        stroke: toolboxState[boardState.activeToolItem]?.stroke,
-        fill: toolboxState[boardState.activeToolItem]?.fill,
-        size: toolboxState[boardState.activeToolItem]?.size,
-      },
-    });
-  };
 
-  const boardMouseMoveHandler = (event) => {
-    if (boardState.toolActionType === TOOL_ACTION_TYPES.WRITING) return;
-    const { clientX, clientY } = event;
-    if (boardState.toolActionType === TOOL_ACTION_TYPES.DRAWING) {
-      dispatchBoardAction({
-        type: BOARD_ACTIONS.DRAW_MOVE,
-        payload: {
-          clientX,
-          clientY,
-        },
-      });
-    } else if (boardState.toolActionType === TOOL_ACTION_TYPES.ERASING) {
-      dispatchBoardAction({
-        type: BOARD_ACTIONS.ERASE,
-        payload: {
-          clientX,
-          clientY,
-        },
-      });
-    }
-  };
-
-  const boardMouseUpHandler = () => {
-    if (boardState.toolActionType === TOOL_ACTION_TYPES.WRITING) return;
-    if (boardState.toolActionType === TOOL_ACTION_TYPES.DRAWING) {
+    if (
+      boardState.toolActionType === TOOL_ACTION_TYPES.DRAWING
+    ) {
       dispatchBoardAction({
         type: BOARD_ACTIONS.DRAW_UP,
       });
     }
+
     dispatchBoardAction({
       type: BOARD_ACTIONS.CHANGE_ACTION_TYPE,
       payload: {
         actionType: TOOL_ACTION_TYPES.NONE,
       },
     });
-  };
+  }, [boardState.toolActionType]);
 
-  const textAreaBlurHandler = (text) => {
+  const textAreaBlurHandler = useCallback((text) => {
     dispatchBoardAction({
       type: BOARD_ACTIONS.CHANGE_TEXT,
-      payload: {
-        text,
-      },
+      payload: { text },
     });
-  };
+  }, []);
 
   const boardUndoHandler = useCallback(() => {
     dispatchBoardAction({
@@ -316,32 +355,32 @@ const BoardProvider = ({ children }) => {
   }, []);
 
   const setCanvasId = useCallback((canvasId) => {
-  dispatchBoardAction({
-    type: BOARD_ACTIONS.SET_CANVAS_ID,
-    payload: { canvasId },
-  });
-}, []);
+    dispatchBoardAction({
+      type: BOARD_ACTIONS.SET_CANVAS_ID,
+      payload: { canvasId },
+    });
+  }, []);
 
-const setElements = useCallback((elements) => {
-  dispatchBoardAction({
-    type: BOARD_ACTIONS.SET_CANVAS_ELEMENTS,
-    payload: { elements },
-  });
-}, []);
+  const setElements = useCallback((elements) => {
+    dispatchBoardAction({
+      type: BOARD_ACTIONS.SET_CANVAS_ELEMENTS,
+      payload: { elements },
+    });
+  }, []);
 
-const setHistory = useCallback((elements) => {
-  dispatchBoardAction({
-    type: BOARD_ACTIONS.SET_HISTORY,
-    payload: { elements },
-  });
-}, []);
+  const setHistory = useCallback((elements) => {
+    dispatchBoardAction({
+      type: BOARD_ACTIONS.SET_HISTORY,
+      payload: { elements },
+    });
+  }, []);
 
-const setUserLoginStatus = useCallback((isUserLoggedIn) => {
-  dispatchBoardAction({
-    type: BOARD_ACTIONS.SET_USER_LOGIN_STATUS,
-    payload: { isUserLoggedIn },
-  });
-}, []);
+  const setUserLoginStatus = useCallback((isUserLoggedIn) => {
+    dispatchBoardAction({
+      type: BOARD_ACTIONS.SET_USER_LOGIN_STATUS,
+      payload: { isUserLoggedIn },
+    });
+  }, []);
 
   const boardContextValue = {
     activeToolItem: boardState.activeToolItem,
@@ -349,17 +388,20 @@ const setUserLoginStatus = useCallback((isUserLoggedIn) => {
     toolActionType: boardState.toolActionType,
     canvasId: boardState.canvasId,
     isUserLoggedIn: boardState.isUserLoggedIn,
+
     changeToolHandler,
     boardMouseDownHandler,
     boardMouseMoveHandler,
     boardMouseUpHandler,
     textAreaBlurHandler,
+
     undo: boardUndoHandler,
     redo: boardRedoHandler,
-    setCanvasId, 
+
+    setCanvasId,
     setElements,
     setHistory,
-    setUserLoginStatus
+    setUserLoginStatus,
   };
 
   return (
