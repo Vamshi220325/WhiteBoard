@@ -135,30 +135,47 @@ io.on("connection", (socket) => {
     });
 
     socket.on("drawingUpdate", async ({ canvasId, elements }) => {
-        try {
-            const canvas = await Canvas.findById(canvasId);
+    try {
+        console.log("Drawing update received:", canvasId);
+        console.log("User ID:", userId);
+        console.log("Elements count:", elements?.length);
 
-            if (!canvas) return;
+        const canvas = await Canvas.findById(canvasId);
 
-            const isOwner = String(canvas.owner) === String(userId);
+        if (!canvas) {
+            console.log("Canvas not found!");
+            return;
+        }
 
-            const isShared = canvas.shared.some(
+        const isOwner = String(canvas.owner) === String(userId);
+
+        const isShared = Array.isArray(canvas.shared) &&
+            canvas.shared.some(
                 (sharedUserId) => String(sharedUserId) === String(userId)
             );
 
-            if (!isOwner && !isShared) return;
+        console.log("Is owner:", isOwner);
+        console.log("Is shared:", isShared);
 
-            await Canvas.findByIdAndUpdate(
-                canvasId,
-                { elements }
-            );
-
-            socket.to(canvasId).emit("receiveDrawingUpdate", elements);
-
-        } catch (error) {
-            console.error("Error updating canvas:", error);
+        if (!isOwner && !isShared) {
+            console.log("Permission denied!");
+            return;
         }
-    });
+
+        const updatedCanvas = await Canvas.findByIdAndUpdate(
+            canvasId,
+            { $set: { elements } },
+            { new: true }
+        );
+
+        console.log("MongoDB update result:", !!updatedCanvas);
+
+        socket.to(canvasId).emit("receiveDrawingUpdate", elements);
+
+    } catch (error) {
+        console.error("Error updating canvas:", error);
+    }
+});
 
     socket.on("disconnect", () => {
         console.log("User disconnected:", socket.id);
