@@ -9,7 +9,7 @@ import { useParams } from 'react-router-dom';
 const Sidebar = () => {
   const [canvases, setCanvases] = useState([]);
   const token = localStorage.getItem('whiteboard_user_token');
-  const { canvasId, setCanvasId,setElements,setHistory, isUserLoggedIn, setUserLoginStatus} = useContext(boardContext);
+  const { canvasId, setCanvasId, isUserLoggedIn, setUserLoginStatus} = useContext(boardContext);
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -23,7 +23,7 @@ const Sidebar = () => {
     }
   }, [isUserLoggedIn]);
 
-  useEffect(() => {}, []);
+ 
 
   const fetchCanvases = async () => {
     try {
