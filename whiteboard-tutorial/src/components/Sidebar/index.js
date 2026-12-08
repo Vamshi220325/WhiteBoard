@@ -30,9 +30,9 @@ const Sidebar = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const handleCanvasClick = (id) => {
-    navigate(`/${id}`);
-  };
+  const handleCanvasClick = useCallback((id) => {
+  navigate(`/${id}`);
+}, [navigate]);
 
   // Fetch canvases
   const fetchCanvases = useCallback(async () => {
@@ -83,7 +83,7 @@ const Sidebar = () => {
     } catch (error) {
       console.error('Error fetching canvases:', error);
     }
-  }, [token, canvasId, id, setCanvasId, navigate]);
+ }, [token, canvasId, id, setCanvasId, handleCanvasClick]);
 
   // Fetch canvases when the user logs in
   useEffect(() => {
