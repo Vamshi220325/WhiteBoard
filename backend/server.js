@@ -1,6 +1,10 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const dns = require("dns");
+
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 require("dotenv").config();
 const connectToDB = require('./config/db')
 const { Server } = require("socket.io");
@@ -8,6 +12,7 @@ const http = require("http");
 const Canvas = require("./models/canvasModel");
 const jwt = require("jsonwebtoken");
 const SECRET_KEY = "your_secret_key";
+
 
 
 const userRoutes = require("./routes/userRoutes");
@@ -104,4 +109,8 @@ io.on("connection", (socket) => {
       });
     });
 
-server.listen(5000, () => console.log("Server running on port 5000"));
+const PORT = process.env.PORT || 5000;
+
+server.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on port ${PORT}`);
+});
