@@ -67,83 +67,93 @@ const io = new Server(server, {
 let canvasData = {};
 
 // Socket.IO connection
+
 io.on("connection", (socket) => {
     console.log("A user connected:", socket.id);
+
+    // Read token from Socket.IO auth payload
+    const token = socket.handshake.auth?.token;
+
+    if (!token) {
+        console.log("Socket authentication failed: No token");
+        socket.disconnect();
+        return;
+    }
+
+    let userId;
+
+    try {
+        const decoded = jwt.verify(token, SECRET_KEY);
+        userId = decoded.userId;
+        console.log("Socket authenticated:", userId);
+    } catch (error) {
+        console.log("Socket authentication failed:", error.message);
+        socket.disconnect();
+        return;
+    }
 
     socket.on("joinCanvas", async ({ canvasId }) => {
         console.log("Joining canvas:", canvasId);
 
         try {
-            const authHeader = socket.handshake.headers.authorization;
+            const canvas = await Canvas.findById(canvasId);
 
-            if (!authHeader || !authHeader.startsWith("Bearer ")) {
-                console.log("No token provided.");
-
+            if (!canvas) {
                 socket.emit("unauthorized", {
-                    message: "Access Denied: No Token"
+                    message: "Canvas not found"
                 });
-
                 return;
             }
 
-            const token = authHeader.split(" ")[1];
-            const decoded = jwt.verify(token, SECRET_KEY);
-            const userId = decoded.userId;
+            const isOwner = String(canvas.owner) === String(userId);
 
-            console.log("User ID:", userId);
+            const isShared = canvas.shared.some(
+                (sharedUserId) => String(sharedUserId) === String(userId)
+            );
 
-            const canvas = await Canvas.findById(canvasId);
-
-            if (
-                !canvas ||
-                (
-                    String(canvas.owner) !== String(userId) &&
-                    !canvas.shared.includes(userId)
-                )
-            ) {
-                console.log("Unauthorized access.");
+            if (!isOwner && !isShared) {
+                console.log("Unauthorized canvas access:", userId);
 
                 socket.emit("unauthorized", {
-                    message: "You are not authorized to join this canvas."
+                    message: "You are not authorized to edit this canvas."
                 });
-
                 return;
             }
 
             socket.join(canvasId);
 
-            console.log(`User ${socket.id} joined canvas ${canvasId}`);
+            console.log(`User ${userId} joined canvas ${canvasId}`);
 
-            if (canvasData[canvasId]) {
-                socket.emit("loadCanvas", canvasData[canvasId]);
-            } else {
-                socket.emit("loadCanvas", canvas.elements);
-            }
+            socket.emit("loadCanvas", canvas.elements || []);
 
         } catch (error) {
             console.error("Error joining canvas:", error);
-
             socket.emit("error", {
-                message: "An error occurred while joining the canvas."
+                message: "Could not join canvas"
             });
         }
     });
 
     socket.on("drawingUpdate", async ({ canvasId, elements }) => {
         try {
-            canvasData[canvasId] = elements;
-
-            socket.to(canvasId).emit("receiveDrawingUpdate", elements);
-
             const canvas = await Canvas.findById(canvasId);
 
-            if (canvas) {
-                await Canvas.findByIdAndUpdate(
-                    canvasId,
-                    { elements },
-                    { new: true }
-                );
-            }
+            if (!canvas) return;
+
+            const isOwner = String(canvas.owner) === String(userId);
+
+            const isShared = canvas.shared.some(
+                (sharedUserId) => String(sharedUserId) === String(userId)
+            );
+
+            if (!isOwner && !isShared) return;
+
+            await Canvas.findByIdAndUpdate(
+                canvasId,
+                { elements }
+            );
+
+            socket.to(canvasId).emit("receiveDrawingUpdate", elements);
 
         } catch (error) {
             console.error("Error updating canvas:", error);
@@ -154,6 +164,7 @@ io.on("connection", (socket) => {
         console.log("User disconnected:", socket.id);
     });
 });
+
 
 // Connect database and start server
 const startServer = async () => {
