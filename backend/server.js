@@ -30,18 +30,31 @@ if (!SECRET_KEY) {
     throw new Error("SECRET_KEY is missing from environment variables");
 }
 
-// Allowed frontend origins
+// Allowed frontend origins. CLIENT_URL may list several sites, comma-separated.
 const allowedOrigins = [
     "http://localhost:3000",
-    CLIENT_URL ? CLIENT_URL.replace(/\/+$/, "") : undefined
+    ...(CLIENT_URL || "").split(",").map((url) => url.trim().replace(/\/+$/, ""))
 ].filter(Boolean);
+
+// The Vercel projects deployed from this repo, including their preview URLs
+// (e.g. white-board-git-<branch>-vamshi-krishnas-projects-62bab8b1.vercel.app).
+const VERCEL_ORIGIN =
+    /^https:\/\/(white-board|white-board-b4xz|white-board-i63w|whiteboard-whiteboard-tutorial)(-[a-z0-9-]+-vamshi-krishnas-projects-62bab8b1)?\.vercel\.app$/;
+
+const isAllowedOrigin = (origin, callback) => {
+    // No Origin header: same-origin or non-browser clients (curl, health checks).
+    if (!origin || allowedOrigins.includes(origin) || VERCEL_ORIGIN.test(origin)) {
+        return callback(null, true);
+    }
+    return callback(null, false);
+};
 
 // Initialize Express
 const app = express();
 
 // Middleware
 app.use(cors({
-    origin: allowedOrigins,
+    origin: isAllowedOrigin,
     credentials: true
 }));
 
@@ -57,7 +70,7 @@ const server = http.createServer(app);
 // Initialize Socket.IO
 const io = new Server(server, {
     cors: {
-        origin: allowedOrigins,
+        origin: isAllowedOrigin,
         methods: ["GET", "POST", "PUT", "DELETE"],
         credentials: true
     }
