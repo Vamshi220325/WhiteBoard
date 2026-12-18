@@ -167,12 +167,41 @@ exports.getUserCanvases = async (req, res) => {
     try {
         const userId = req.userId;
 
+        // Leave out the drawings themselves: the list only needs metadata, and sending
+        // every board's elements made the sidebar slow on large boards.
         const canvases = await Canvas.find({
             $or: [{ owner: userId }, { shared: userId }]
-        }).sort({ createdAt: -1 });
+        })
+            .select("-elements")
+            .populate("owner", "email name avatarColor")
+            .sort({ createdAt: -1 });
 
         res.json(canvases);
     } catch (error) {
         res.status(500).json({ error: "Failed to fetch canvases", details: error.message });
+    }
+};
+
+// Rename a board (owner or anyone it is shared with)
+exports.renameCanvas = async (req, res) => {
+    try {
+        const canvasId = req.params.id;
+        const userId = req.userId;
+        const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
+        if (title.length > 60) {
+            return res.status(400).json({ error: "Board name must be 60 characters or fewer" });
+        }
+
+        const canvas = await Canvas.findById(canvasId);
+        if (!canvas) return res.status(404).json({ error: "Canvas not found" });
+        if (canvas.owner.toString() !== userId && !canvas.shared.includes(userId)) {
+            return res.status(403).json({ error: "Unauthorized to rename this canvas" });
+        }
+
+        canvas.title = title;
+        await canvas.save();
+        res.json({ message: "Canvas renamed", title: canvas.title });
+    } catch (error) {
+        res.status(500).json({ error: "Failed to rename canvas", details: error.message });
     }
 };

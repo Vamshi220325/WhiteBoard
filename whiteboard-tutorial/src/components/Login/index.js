@@ -1,18 +1,26 @@
 import React, { useState, useContext } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import styles from './index.module.css';
+import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom';
+import { LuMail, LuLock, LuArrowRight, LuLoader2 } from 'react-icons/lu';
+import styles from '../Auth/auth.module.css';
+import AuthShell from '../Auth/AuthShell';
+import Field from '../Auth/Field';
 import boardContext from '../../store/board-context';
-import { API_URL } from '../../utils/api';
+import { API_URL } from "../../config";
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { isUserLoggedIn,setUserLoginStatus } = useContext(boardContext);
+  const location = useLocation();
+  const { isUserLoggedIn, setUserLoginStatus } = useContext(boardContext);
+  // Where to go after logging in: the board they tried to open, or their boards.
+  const redirectTo = location.state?.from || '/board';
+  const sessionExpired = location.state?.expired;
 
-  console.log(isUserLoggedIn);
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     try {
       const response = await fetch(`${API_URL}/api/users/login`, {
         method: 'POST',
@@ -25,40 +33,70 @@ const Login = () => {
       if (response.ok) {
         localStorage.setItem('whiteboard_user_token', data.token);
         setUserLoginStatus(true);
-        navigate('/');
+        navigate(redirectTo, { replace: true });
       } else {
         alert(data.message || 'Login failed');
       }
     } catch (error) {
       console.error('Login error:', error);
       alert('An error occurred during login');
+    } finally {
+      setLoading(false);
     }
   };
 
+  if (isUserLoggedIn) return <Navigate to={redirectTo} replace />;
+
   return (
-    <div className={styles.loginContainer}>
-      <h2>Login</h2>
-      <form onSubmit={handleSubmit} className={styles.loginForm}>
-        <input
+    <AuthShell
+      title="Welcome back"
+      subtitle="Log in to pick up where you left off."
+      footer={
+        <>
+          Don't have an account? <Link to="/register" state={location.state}>Create one</Link>
+        </>
+      }
+    >
+      {sessionExpired && (
+        <p className={styles.notice}>Your session expired. Log in again to keep drawing.</p>
+      )}
+      {!sessionExpired && location.state?.from && (
+        <p className={styles.notice}>Log in to open that board.</p>
+      )}
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <Field
+          label="Email"
+          icon={LuMail}
           type="email"
-          placeholder="Email"
+          placeholder="you@example.com"
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <input
+        <Field
+          label="Password"
+          icon={LuLock}
           type="password"
-          placeholder="Password"
+          placeholder="••••••••"
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        <button type="submit">Login</button>
+        <button type="submit" className={styles.submit} disabled={loading}>
+          {loading ? (
+            <>
+              <LuLoader2 className={styles.spinner} /> Logging in…
+            </>
+          ) : (
+            <>
+              Log in <LuArrowRight />
+            </>
+          )}
+        </button>
       </form>
-      <p>
-        Don't have an account? <Link to="/register">Register here</Link>
-      </p>
-    </div>
+    </AuthShell>
   );
 };
 

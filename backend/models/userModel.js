@@ -1,10 +1,17 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
 
-const userSchema = new mongoose.Schema({
-    email: { type: String, required: true, unique: true },
-    password: { type: String, required: true },
-});
+const userSchema = new mongoose.Schema(
+    {
+        email: { type: String, required: true, unique: true },
+        password: { type: String, required: true },
+        // Display name shown on boards and in the profile; optional for older accounts.
+        name: { type: String, trim: true, maxlength: 50, default: "" },
+        // Background colour of the initials avatar.
+        avatarColor: { type: String, default: "" },
+    },
+    { timestamps: true }
+);
 
 // Encrypt password before saving
 userSchema.pre("save", async function (next) {

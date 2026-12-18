@@ -30,6 +30,7 @@ export const BOARD_ACTIONS = {
   SET_CANVAS_ELEMENTS: 'SET_CANVAS_ELEMENTS',
   SET_HISTORY: 'SET_HISTORY',
   SET_USER_LOGIN_STATUS: 'SET_USER_LOGIN_STATUS',
+  RESET_BOARD: 'RESET_BOARD',
 };
 
 export const COLORS = {
@@ -58,6 +59,7 @@ export const STROKE_TOOL_TYPES = [
   TOOL_ITEMS.TEXT,
 ];
 export const SIZE_TOOL_TYPES = [
+  TOOL_ITEMS.BRUSH,
   TOOL_ITEMS.LINE,
   TOOL_ITEMS.ARROW,
   TOOL_ITEMS.RECTANGLE,
@@ -66,4 +68,13 @@ export const SIZE_TOOL_TYPES = [
 ];
 
 export const ARROW_LENGTH = 20;
+// perfect-freehand's own default; strokes saved before brush sizes existed use it.
+export const DEFAULT_BRUSH_SIZE = 16;
+
+// Slider range per tool: [min, max]
+export const SIZE_RANGES = {
+  [TOOL_ITEMS.BRUSH]: [2, 40],
+  [TOOL_ITEMS.TEXT]: [12, 64],
+  DEFAULT: [1, 10],
+};
 export const ELEMENT_ERASE_THRESHOLD = 0.1;

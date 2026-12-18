@@ -63,8 +63,49 @@ const io = new Server(server, {
     }
 });
 
-// In-memory canvas data
+// In-memory canvas data: the latest elements of every active board.
 let canvasData = {};
+
+// Batch database writes per board. Every pointer move used to trigger a permission
+// lookup plus an update against MongoDB; now the latest elements are saved once the
+// board has been quiet for SAVE_DELAY ms, and at least every MAX_SAVE_WAIT ms while
+// drawing continues.
+const SAVE_DELAY = 700;
+const MAX_SAVE_WAIT = 3000;
+const pendingSaves = new Map(); // canvasId -> { timer, firstQueuedAt }
+
+const saveNow = async (canvasId) => {
+    const entry = pendingSaves.get(canvasId);
+    if (entry) clearTimeout(entry.timer);
+    pendingSaves.delete(canvasId);
+    try {
+        await Canvas.findByIdAndUpdate(canvasId, {
+            $set: { elements: canvasData[canvasId], updatedAt: new Date() }
+        });
+    } catch (error) {
+        console.error("Failed to save canvas", canvasId, error.message);
+    }
+};
+
+const scheduleSave = (canvasId) => {
+    const now = Date.now();
+    const entry = pendingSaves.get(canvasId);
+    const firstQueuedAt = entry ? entry.firstQueuedAt : now;
+    if (entry) clearTimeout(entry.timer);
+    const delay = Math.max(0, Math.min(SAVE_DELAY, firstQueuedAt + MAX_SAVE_WAIT - now));
+    pendingSaves.set(canvasId, {
+        firstQueuedAt,
+        timer: setTimeout(() => saveNow(canvasId), delay)
+    });
+};
+
+// Write anything still pending before the process exits (e.g. on redeploy).
+["SIGINT", "SIGTERM"].forEach((signal) =>
+    process.on(signal, async () => {
+        await Promise.all([...pendingSaves.keys()].map(saveNow));
+        process.exit(0);
+    })
+);
 
 // Socket.IO connection
 
@@ -120,11 +161,17 @@ io.on("connection", (socket) => {
                 return;
             }
 
-            socket.join(canvasId);
+            // Leave the previous board's room first, so switching boards stops
+            // delivering the old board's updates to this socket.
+            for (const room of socket.rooms) {
+                if (room !== socket.id && room !== String(canvasId)) socket.leave(room);
+            }
+            socket.join(String(canvasId));
 
             console.log(`User ${userId} joined canvas ${canvasId}`);
 
-            socket.emit("loadCanvas", canvas.elements || []);
+            // Prefer the in-memory copy: the database is written with a short delay.
+            socket.emit("loadCanvas", canvasData[canvasId] || canvas.elements || []);
 
         } catch (error) {
             console.error("Error joining canvas:", error);
@@ -134,48 +181,17 @@ io.on("connection", (socket) => {
         }
     });
 
-    socket.on("drawingUpdate", async ({ canvasId, elements }) => {
-    try {
-        console.log("Drawing update received:", canvasId);
-        console.log("User ID:", userId);
-        console.log("Elements count:", elements?.length);
-
-        const canvas = await Canvas.findById(canvasId);
-
-        if (!canvas) {
-            console.log("Canvas not found!");
+    socket.on("drawingUpdate", ({ canvasId, elements }) => {
+        // Access was checked when the socket joined the board's room, so only
+        // sockets in that room may write (no database lookup per pointer move).
+        if (!canvasId || !Array.isArray(elements) || !socket.rooms.has(String(canvasId))) {
             return;
         }
 
-        const isOwner = String(canvas.owner) === String(userId);
-
-        const isShared = Array.isArray(canvas.shared) &&
-            canvas.shared.some(
-                (sharedUserId) => String(sharedUserId) === String(userId)
-            );
-
-        console.log("Is owner:", isOwner);
-        console.log("Is shared:", isShared);
-
-        if (!isOwner && !isShared) {
-            console.log("Permission denied!");
-            return;
-        }
-
-        const updatedCanvas = await Canvas.findByIdAndUpdate(
-            canvasId,
-            { $set: { elements } },
-            { new: true }
-        );
-
-        console.log("MongoDB update result:", !!updatedCanvas);
-
-        socket.to(canvasId).emit("receiveDrawingUpdate", elements);
-
-    } catch (error) {
-        console.error("Error updating canvas:", error);
-    }
-});
+        canvasData[canvasId] = elements;
+        socket.to(String(canvasId)).emit("receiveDrawingUpdate", elements);
+        scheduleSave(canvasId);
+    });
 
     socket.on("disconnect", () => {
         console.log("User disconnected:", socket.id);
