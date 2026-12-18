@@ -1,13 +1,13 @@
 // utils/api.js
 import axios from "axios";
+import { API_URL } from "../config";
 
-export const API_URL =
-  process.env.REACT_APP_API_URL || "https://whiteboard-z966.onrender.com";
+export { API_URL };
 
-const API_BASE_URL = `${API_URL}/api/canvas`;
+const API_BASE_URL = `${API_URL}/api/canvas`; 
 
 const token = localStorage.getItem('whiteboard_user_token')
-// const canvasId = localStorage.getItem('canvas_id')
+const canvasId = localStorage.getItem('canvas_id')
 
 export const updateCanvas = async (canvasId, elements) => {
   try {

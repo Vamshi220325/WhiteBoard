@@ -14,4 +14,65 @@
   color: inherit;
   line-height: inherit;
   font-family: "Caveat";
+  z-index: 5;
+}
+
+.accessBanner {
+  position: fixed;
+  left: 50%;
+  top: 76px;
+  transform: translateX(-50%);
+  z-index: 18;
+  max-width: calc(100vw - 24px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #7a1630;
+  background: #fff0f3;
+  box-shadow: 0 0 0 1px rgba(239, 64, 96, 0.3), var(--shadow-float);
+}
+
+@media (max-width: 767px) {
+  .accessBanner {
+    top: 64px;
+  }
+}
+
+.loadingPill {
+  position: fixed;
+  left: 50%;
+  top: 76px;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow-float);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-soft);
+  border-top-color: var(--accent-1);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 767px) {
+  .loadingPill {
+    top: 64px;
+  }
 }

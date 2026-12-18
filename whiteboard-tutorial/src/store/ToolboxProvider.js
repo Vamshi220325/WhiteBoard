@@ -1,6 +1,6 @@
 import React, { useReducer } from "react";
 import toolboxContext from "./toolbox-context";
-import { COLORS, TOOLBOX_ACTIONS, TOOL_ITEMS } from "../constants";
+import { COLORS, DEFAULT_BRUSH_SIZE, TOOLBOX_ACTIONS, TOOL_ITEMS } from "../constants";
 
 function toolboxReducer(state, action) {
   switch (action.type) {
@@ -27,6 +27,7 @@ function toolboxReducer(state, action) {
 const initialToolboxState = {
   [TOOL_ITEMS.BRUSH]: {
     stroke: COLORS.BLACK,
+    size: DEFAULT_BRUSH_SIZE,
   },
   [TOOL_ITEMS.LINE]: {
     stroke: COLORS.BLACK,

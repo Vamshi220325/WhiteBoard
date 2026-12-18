@@ -1,17 +1,177 @@
 .container {
-  @apply absolute left-1/2 top-5 px-3 py-2 flex rounded border border-gray-400;
+  position: fixed;
+  top: 16px;
+  left: 50%;
   transform: translateX(-50%);
-  box-shadow: 1px 0 10px rgba(0, 0, 0, 0.2);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  animation: dropIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--line);
 }
 
 .toolItem {
-  @apply flex justify-center items-center text-xl p-3 text-black mr-5 last:mr-0 cursor-pointer;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 18px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .toolItem:hover {
-  @apply bg-blue-50 text-gray-700 rounded;
+  background: var(--accent-soft);
+  color: var(--accent-1);
+}
+
+.toolItem:active {
+  transform: scale(0.92);
+}
+
+.toolItem:focus-visible {
+  outline: 2px solid var(--accent-1);
+  outline-offset: 2px;
 }
 
 .toolItem.active {
-  @apply bg-blue-200 text-gray-700 rounded;
+  color: #fff;
+  background: var(--accent-grad);
+  box-shadow: 0 8px 18px -8px rgba(124, 77, 255, 0.9);
+}
+
+.hotkey {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0.45;
+}
+
+.active .hotkey {
+  opacity: 0.8;
+}
+
+/* Tooltip */
+.toolItem[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translate(-50%, -4px);
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.toolItem[data-tip]:hover::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@keyframes dropIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tablet: slightly tighter */
+@media (max-width: 1023px) {
+  .toolItem {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* Phone: the toolbar becomes a bottom dock */
+@media (max-width: 767px) {
+  .container {
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    transform: none;
+    justify-content: space-between;
+    overflow-x: auto;
+    scrollbar-width: none;
+    animation-name: riseIn;
+  }
+
+  .container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .toolItem {
+    width: 42px;
+    height: 42px;
+  }
+
+  .hotkey,
+  .toolItem[data-tip]::after {
+    display: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .container {
+    gap: 0;
+    padding: 5px;
+  }
+  .group {
+    gap: 0;
+  }
+  .divider {
+    margin: 0 2px;
+  }
+  .toolItem {
+    width: 34px;
+    height: 38px;
+    font-size: 17px;
+  }
 }

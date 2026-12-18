@@ -1,13 +1,21 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import styles from './index.module.css';
-import { API_URL } from '../../utils/api';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { LuMail, LuLock, LuArrowRight, LuLoader2, LuUser } from 'react-icons/lu';
+import styles from '../Auth/auth.module.css';
+import AuthShell from '../Auth/AuthShell';
+import Field from '../Auth/Field';
+import { API_URL } from "../../config";
 
 const Register = () => {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -15,58 +23,94 @@ const Register = () => {
       alert("Passwords don't match");
       return;
     }
+    setLoading(true);
     try {
       const response = await fetch(`${API_URL}/api/users/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ name: name.trim(), email, password }),
       });
       const data = await response.json();
       if (response.ok) {
         alert('Registration successful');
-        navigate('/login');
+        navigate('/login', { state: location.state });
       } else {
         alert(data.message || 'Registration failed');
       }
     } catch (error) {
       console.error('Registration error:', error);
       alert('An error occurred during registration');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className={styles.registerContainer}>
-      <h2>Register</h2>
-      <form onSubmit={handleSubmit} className={styles.registerForm}>
-        <input
+    <AuthShell
+      title="Create your account"
+      subtitle="Start sketching and collaborating in seconds."
+      footer={
+        <>
+          Already have an account? <Link to="/login" state={location.state}>Log in</Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <Field
+          label="Your name"
+          icon={LuUser}
+          placeholder="How should we call you?"
+          autoComplete="name"
+          maxLength={50}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <Field
+          label="Email"
+          icon={LuMail}
           type="email"
-          placeholder="Email"
+          placeholder="you@example.com"
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <input
+        <Field
+          label="Password"
+          icon={LuLock}
           type="password"
-          placeholder="Password"
+          placeholder="Create a password"
+          autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        <input
+        <Field
+          label="Confirm password"
+          icon={LuLock}
           type="password"
-          placeholder="Confirm Password"
+          placeholder="Repeat your password"
+          autoComplete="new-password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
         />
-        <button type="submit">Register</button>
+        {mismatch && <p className={styles.hint}>Passwords don't match yet.</p>}
+        <button type="submit" className={styles.submit} disabled={loading}>
+          {loading ? (
+            <>
+              <LuLoader2 className={styles.spinner} /> Creating account…
+            </>
+          ) : (
+            <>
+              Create account <LuArrowRight />
+            </>
+          )}
+        </button>
       </form>
-      <p>
-        Already have an account? <Link to="/login">Login here</Link>
-      </p>
-    </div>
+    </AuthShell>
   );
 };
 

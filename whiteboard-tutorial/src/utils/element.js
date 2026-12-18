@@ -1,10 +1,13 @@
-import { ARROW_LENGTH, TOOL_ITEMS } from "../constants";
+import { ARROW_LENGTH, DEFAULT_BRUSH_SIZE, TOOL_ITEMS } from "../constants";
 import getStroke from "perfect-freehand";
 
 import rough from "roughjs/bin/rough";
 import { getArrowHeadsCoordinates, isPointCloseToLine } from "./math";
 
 const gen = rough.generator();
+
+// perfect-freehand options for a brush stroke of the given diameter.
+export const brushOptions = (size) => ({ size: Number(size) || DEFAULT_BRUSH_SIZE });
 
 export const createElement = (
   id,
@@ -43,9 +46,12 @@ export const createElement = (
       const brushElement = {
         id,
         points: [{ x: x1, y: y1 }],
-        path: new Path2D(getSvgPathFromStroke(getStroke([{ x: x1, y: y1 }]))),
+        path: new Path2D(
+          getSvgPathFromStroke(getStroke([{ x: x1, y: y1 }], brushOptions(size)))
+        ),
         type,
         stroke,
+        size: Number(size) || DEFAULT_BRUSH_SIZE,
       };
       return brushElement;
     }
@@ -103,7 +109,9 @@ export const isPointNearElement = (element, pointX, pointY) => {
         isPointCloseToLine(x1, y2, x1, y1, pointX, pointY)
       );
     case TOOL_ITEMS.BRUSH:
-      const elPath = new Path2D(getSvgPathFromStroke(getStroke(element.points)));
+      const elPath = new Path2D(
+        getSvgPathFromStroke(getStroke(element.points, brushOptions(element.size)))
+      );
       return context.isPointInPath(elPath, pointX, pointY);
     case TOOL_ITEMS.TEXT:
       context.font = `${element.size}px Caveat`;

@@ -1,5 +1,5 @@
 const express = require("express");
-const { createCanvas, updateCanvas, loadCanvas, shareCanvas, unshareCanvas, deleteCanvas, getUserCanvases} = require("../controllers/canvasController");
+const { createCanvas, updateCanvas, loadCanvas, shareCanvas, unshareCanvas, deleteCanvas, getUserCanvases, renameCanvas} = require("../controllers/canvasController");
 const { authMiddleware } = require("../middlewares/authMiddleware");
 
 const router = express.Router();
@@ -11,5 +11,6 @@ router.put("/share/:id", authMiddleware, shareCanvas);
 router.put("/unshare/:id", authMiddleware, unshareCanvas);
 router.delete("/delete/:id", authMiddleware, deleteCanvas); 
 router.get("/list", authMiddleware, getUserCanvases);
+router.put("/rename/:id", authMiddleware, renameCanvas);
 
 module.exports = router;
