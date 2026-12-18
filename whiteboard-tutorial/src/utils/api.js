@@ -7,7 +7,6 @@ export { API_URL };
 const API_BASE_URL = `${API_URL}/api/canvas`; 
 
 const token = localStorage.getItem('whiteboard_user_token')
-const canvasId = localStorage.getItem('canvas_id')
 
 export const updateCanvas = async (canvasId, elements) => {
   try {

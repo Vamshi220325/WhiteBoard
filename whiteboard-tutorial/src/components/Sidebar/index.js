@@ -47,6 +47,9 @@ const Sidebar = () => {
     if (isUserLoggedIn) {
       fetchCanvases();
     }
+    // Load the list once per login, not on every render (fetchCanvases is
+    // recreated each render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isUserLoggedIn]);
 
   // Close the drawer with Escape
